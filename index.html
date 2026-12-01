@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2024">
+<meta name="color-scheme" content="dark">
+<title>GTA IV online trophies – squad tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Liberty City at night: overcast slate, sodium streetlights, HUD cash green,
+     and the two duo colours taken from the armour-blue / siren-red HUD family. */
+  :root {
+    --night: #1b2024;
+    --night-2: #14181b;
+    --panel: #232a2f;
+    --panel-2: #2c343a;
+    --line: #3b454c;
+    --line-soft: #2a3237;
+    --fog: #e6e2d8;
+    --mute: #9ba4a9;
+    --dim: #7d868b;
+    --amber: #f0a53a;
+    --cash: #76b65d;
+    --duo1: #3f76b8;
+    --duo1-text: #8db8ea;
+    --duo2: #bb463c;
+    --duo2-text: #ee9289;
+    --team: var(--amber);
+    --team-text: var(--amber);
+    --r: 3px;
+    --body: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+    --cond: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  }
+  .duo1 { --team: var(--duo1); --team-text: var(--duo1-text); }
+  .duo2 { --team: var(--duo2); --team-text: var(--duo2-text); }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--fog);
+    font: 400 15px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (min-width: 700px) { body { font-size: 16px; } }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 700px) { .wrap { padding: 0 24px; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Title ---------- */
+  .top { padding: 20px 0 12px; background: linear-gradient(180deg, rgba(240, 165, 58, 0.08), rgba(240, 165, 58, 0) 100%); }
+  .top-in { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
+  .top h1 { margin: 0; font: 700 clamp(2rem, 6.4vw, 3rem)/0.95 var(--cond); letter-spacing: 0.005em; }
+  .top p { margin: 4px 0 0; color: var(--mute); font-size: 0.92rem; }
+  .top-actions { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+  .save-state {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 0;
+    background: none; border: 0; color: var(--mute); cursor: pointer; font: 500 0.92rem var(--body);
+  }
+  .save-state .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
+  .save-state[data-kind="ok"] .dot { background: var(--cash); }
+  .save-state[data-kind="warn"] .dot { background: var(--amber); }
+  .save-state[data-kind="off"] .dot { background: var(--duo2); }
+  .save-state[data-kind="off"] { color: var(--duo2-text); }
+
+  /* ---------- Sticky nav ---------- */
+  .navbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(20, 24, 27, 0.95);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line);
+  }
+  .navbar-in { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between; column-gap: 20px; }
+  .tabs { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 10px; width: calc(100% + 32px); }
+  .tabs::-webkit-scrollbar { display: none; }
+  @media (min-width: 700px) {
+    .tabs { margin: 0 -24px; padding: 0 14px; width: calc(100% + 48px); }
+    .cats { margin: 0 -24px; padding: 0 24px 2px; }
+  }
+  .tabs button {
+    flex: none; background: none; border: 0; border-bottom: 3px solid transparent;
+    padding: 13px 10px 10px; color: var(--mute); cursor: pointer; white-space: nowrap;
+    font: 600 1.08rem/1 var(--cond); letter-spacing: 0.01em;
+  }
+  .tabs button:hover { color: var(--fog); }
+  .tabs button[aria-selected="true"] { color: var(--fog); border-bottom-color: var(--amber); }
+  .views { display: flex; width: 100%; padding: 0 0 10px; }
+  .views button {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: none; border: 1px solid var(--line); color: var(--mute); cursor: pointer;
+    padding: 8px 12px; font: 600 1rem/1 var(--cond);
+  }
+  .views button + button { margin-left: -1px; }
+  .views button:first-child { border-radius: var(--r) 0 0 var(--r); }
+  .views button:last-child { border-radius: 0 var(--r) var(--r) 0; }
+  .views button[aria-pressed="true"] { background: var(--panel-2); color: var(--fog); box-shadow: inset 0 -3px 0 var(--team); }
+  .views .sw { width: 8px; height: 8px; border-radius: 50%; background: var(--team); }
+  @media (min-width: 820px) {
+    .tabs { width: auto; margin: 0 0 0 -10px; }
+    .views { width: auto; padding: 8px 0; }
+    .views button { flex: none; }
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 2.4rem; padding: 0 14px; border-radius: var(--r);
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--fog);
+    font: 600 1rem/1 var(--cond); letter-spacing: 0.02em; cursor: pointer; white-space: nowrap; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--mute); }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: #201503; }
+  .btn.ghost { background: none; }
+  .btn.small { height: 2.1rem; padding: 0 11px; font-size: 0.95rem; }
+  .btn.danger { background: none; border-color: var(--duo2); color: var(--duo2-text); }
+  .btn[data-armed] { background: var(--duo2); border-color: var(--duo2); color: #fff; }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- Notices ---------- */
+  .notice {
+    margin: 16px 0 0; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px 18px;
+    background: rgba(240, 165, 58, 0.09); border-left: 4px solid var(--amber);
+  }
+  .notice.bad { background: rgba(187, 70, 60, 0.14); border-left-color: var(--duo2); }
+  .notice p { margin: 0; max-width: 72ch; }
+
+  /* ---------- Squad scoreboard ---------- */
+  .squad { margin: 24px 0 0; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; }
+  .sec-head h2 { margin: 0; font: 700 1.7rem/1.05 var(--cond); }
+  .sec-head p { margin: 4px 0 0; color: var(--mute); max-width: 68ch; font-size: 0.93rem; }
+  .scoreboard { display: grid; gap: 3px; margin-top: 12px; }
+  @media (min-width: 700px) { .scoreboard[data-n="2"] { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 860px) {
+    .scoreboard[data-n="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; }
+  }
+  .srow { background: rgba(0, 0, 0, 0.3); border-left: 5px solid var(--team); padding: 12px 14px 13px; min-width: 0; }
+  .s-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .s-id { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .s-name { margin: 0; font: 700 1.5rem/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s-duo { flex: none; color: var(--team-text); font: 600 0.92rem var(--cond); }
+  .s-money { flex: none; display: flex; align-items: baseline; gap: 10px; }
+  .s-rank { color: var(--mute); font: 600 0.95rem var(--cond); }
+  .cash {
+    color: var(--cash); font: 700 1.45rem/1 var(--cond); font-variant-numeric: tabular-nums;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  }
+  .s-bar { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
+  .meter { flex: 1; height: 8px; background: #0f1214; box-shadow: inset 0 0 0 1px #000; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--amber); transition: width 0.3s ease; }
+  .meter.full i { background: var(--cash); }
+  .s-awp { color: var(--mute); font: 600 1rem/1 var(--cond); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .s-awp b { color: var(--fog); font-size: 1.3rem; font-weight: 700; }
+  .s-stats { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 0; font-size: 0.86rem; color: var(--mute); }
+  .s-stats div { display: flex; gap: 5px; }
+  .s-stats dd { margin: 0; color: var(--fog); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .s-stats dd.full { color: var(--cash); }
+
+  /* ---------- Panels ---------- */
+  .panel { margin: 34px 0 72px; }
+  .panel > .sec-head h2 { font-size: 2rem; }
+  .sub { margin-top: 40px; }
+  .sub h3 { margin: 0; font: 700 1.45rem/1.1 var(--cond); }
+  .sub > p, .sub .sec-head p { margin: 4px 0 0; color: var(--mute); max-width: 70ch; font-size: 0.93rem; }
+  .tip { margin: 0; color: var(--mute); font-size: 0.9rem; border-left: 3px solid var(--amber); padding: 1px 0 1px 10px; max-width: 76ch; }
+  .empty { color: var(--mute); padding: 28px 0; }
+
+  /* ---------- Race filters ---------- */
+  .race-tools { display: grid; gap: 12px; margin: 18px 0 4px; }
+  .cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats button {
+    flex: none; background: none; border: 1px solid var(--line); color: var(--mute); border-radius: var(--r);
+    padding: 8px 12px; font: 600 1rem/1 var(--cond); cursor: pointer;
+  }
+  .cats button .n { margin-left: 5px; font-weight: 500; opacity: 0.75; }
+  .cats button[aria-pressed="true"] { background: var(--fog); border-color: var(--fog); color: var(--night); }
+  .race-tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+  .search { flex: 1 1 220px; max-width: 360px; }
+  .search input, .field {
+    width: 100%; min-width: 0; height: 2.5rem; padding: 0 12px; border-radius: var(--r);
+    background: var(--night-2); border: 1px solid var(--line);
+  }
+  .search input::placeholder, .field::placeholder { color: var(--dim); }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--mute); cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--amber); margin: 0; }
+
+  .cat { margin-top: 26px; }
+  .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  .cat-head h3 { margin: 0; font: 700 1.4rem/1.1 var(--cond); }
+  .cat-head .count { color: var(--mute); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .cat-head .bulk { margin-left: auto; }
+  .cat-tip { margin: 6px 0 0; color: var(--mute); font-size: 0.86rem; }
+  details.bulk summary { cursor: pointer; color: var(--mute); font-size: 0.88rem; list-style-position: inside; }
+  details.bulk[open] { flex-basis: 100%; margin-left: 0; }
+  details.bulk .row-btns { margin: 8px 0 4px; }
+
+  /* ---------- Boards (track / mode rows x player columns) ---------- */
+  .board { --cw: 8.75rem; --n: 2; }
+  .bhead {
+    display: grid; grid-template-columns: minmax(0, 1fr); position: sticky; top: var(--nav-h, 0px); z-index: 4;
+    background: var(--night); padding: 9px 0 7px; border-bottom: 1px solid var(--line);
+    color: var(--mute); font: 600 0.95rem/1.2 var(--cond);
+  }
+  .bhead .blabel { display: none; }
+  .hcell { display: block; border-left: 3px solid var(--team); padding-left: 8px; color: var(--team-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
+  .bname { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .num { flex: none; width: 1.6rem; color: var(--dim); font: 600 0.98rem var(--cond); font-variant-numeric: tabular-nums; }
+  .tname { font-weight: 600; min-width: 0; }
+  .brow.is-done .num { color: var(--cash); }
+  .brow.is-done .tname::before { content: '\2713\00a0'; color: var(--cash); }
+  .bsub { display: block; margin-top: 2px; color: var(--mute); font-size: 0.86rem; font-weight: 400; max-width: 62ch; }
+  .target { margin-left: 6px; color: var(--amber); font: 600 0.95rem var(--cond); white-space: nowrap; }
+  .cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .board[data-n="1"] .cells { grid-template-columns: minmax(0, 1fr); }
+  .board.races .cells { padding-left: calc(1.6rem + 10px); }
+  .cell { border-left: 3px solid var(--team); padding-left: 8px; min-width: 0; }
+  .who { display: none; margin-bottom: 5px; color: var(--team-text); font: 600 0.9rem/1.2 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board[data-n="4"] .bhead { display: none; }
+  .board[data-n="4"] .who { display: block; }
+  .pair { display: flex; gap: 6px; }
+
+  @media (min-width: 760px) {
+    .board[data-n="4"] .cells { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .board[data-n="4"] .bhead { display: grid; }
+    .board[data-n="4"] .who { display: none; }
+    .board.coop .cells { grid-template-columns: repeat(var(--n), minmax(0, 15rem)); }
+  }
+  @media (min-width: 700px) {
+    .board:not(.coop):is([data-n="1"], [data-n="2"]) :is(.brow, .bhead) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+    .board:not(.coop):is([data-n="1"], [data-n="2"]) .cells { grid-template-columns: repeat(var(--n), var(--cw)); padding-left: 0; }
+    .board:not(.coop):is([data-n="1"], [data-n="2"]) .blabel { display: block; }
+  }
+  @media (min-width: 1000px) {
+    .board:not(.coop)[data-n="4"] :is(.brow, .bhead) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+    .board:not(.coop)[data-n="4"] .cells { grid-template-columns: repeat(4, var(--cw)); padding-left: 0; }
+    .board:not(.coop)[data-n="4"] .blabel { display: block; }
+  }
+
+  /* ---------- Toggle chips ---------- */
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    min-width: 3.9rem; height: 2.5rem; padding: 0 8px; border-radius: var(--r);
+    border: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); color: var(--mute);
+    font: 600 0.98rem/1 var(--cond); letter-spacing: 0.03em; cursor: pointer;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 700px) { .chip { height: 2.15rem; } }
+  .chip:hover { border-color: var(--team); color: var(--fog); }
+  .chip[aria-pressed="true"] { background: var(--team); border-color: var(--team); color: #fff; }
+  .chip[aria-pressed="true"]::before { content: '\2713'; font-size: 0.85em; }
+  .chip:disabled { cursor: default; }
+  .chip:disabled[aria-pressed="true"] { background: transparent; border-color: var(--cash); color: var(--cash); }
+
+  /* ---------- Co-op ---------- */
+  .coop-ctl { display: flex; align-items: center; gap: 6px; }
+  .time {
+    width: 4.7rem; height: 2.5rem; padding: 0 6px; border-radius: var(--r); text-align: center;
+    background: var(--night-2); border: 1px solid var(--line);
+    font: 600 1.05rem/1 var(--cond); font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 700px) { .time { height: 2.15rem; } }
+  .time.beat { border-color: var(--cash); color: var(--cash); }
+  .time.slow, .time.bad { border-color: var(--duo2); }
+  .time-note { display: block; margin-top: 4px; color: var(--mute); font-size: 0.8rem; }
+  .time-note.ok { color: var(--cash); font-weight: 600; }
+
+  /* ---------- Teamplayer + cash panels ---------- */
+  .tp-grid, .cash-grid { display: grid; gap: 10px; margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .tp, .cp { background: rgba(0, 0, 0, 0.26); border-left: 4px solid var(--team); padding: 12px 14px; min-width: 0; }
+  .tp header, .cp header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .tp h4, .cp h4 { margin: 0; font: 700 1.25rem/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tp-count, .cp-rank { flex: none; color: var(--mute); font: 600 1rem var(--cond); }
+  .tp.is-done .tp-count { color: var(--cash); }
+  .tp ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  .step {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 2px;
+    background: none; border: 0; text-align: left; cursor: pointer; font-size: 0.93rem;
+  }
+  .step .box { flex: none; width: 21px; height: 21px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: var(--r); color: #fff; font-size: 0.8rem; }
+  .step[aria-pressed="true"] .box { background: var(--team); border-color: var(--team); }
+  .step[aria-pressed="true"] .box::before { content: '\2713'; }
+  .step[aria-pressed="true"] .lbl { color: var(--mute); }
+  .money-in { position: relative; flex: 1; min-width: 0; }
+  .money-in::before { content: '$'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--cash); font: 600 1.1rem var(--cond); }
+  .money-in input {
+    width: 100%; height: 2.3rem; padding: 0 10px 0 22px; border-radius: var(--r);
+    background: var(--night-2); border: 1px solid var(--line); color: var(--cash);
+    font: 600 1.15rem/1 var(--cond); font-variant-numeric: tabular-nums;
+  }
+  .cp-row { display: flex; gap: 8px; margin: 10px 0; }
+  .cp-note { margin: 8px 0 0; color: var(--mute); font-size: 0.86rem; }
+
+  /* ---------- Dialog ---------- */
+  dialog {
+    padding: 0; border: 0; border-left: 5px solid var(--amber); border-radius: 0;
+    width: min(660px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+    background: var(--panel); color: var(--fog); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); overflow: auto;
+  }
+  dialog::backdrop { background: rgba(8, 10, 12, 0.72); }
+  .dlg { padding: 18px 18px 22px; }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dlg h2 { margin: 0; font: 700 1.8rem/1 var(--cond); }
+  .x { width: 2.4rem; height: 2.4rem; background: none; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 1.3rem; line-height: 1; }
+  .dlg section { padding: 18px 0 0; margin-top: 18px; border-top: 1px solid var(--line-soft); }
+  .dlg h3 { margin: 0 0 8px; font: 700 1.2rem/1.1 var(--cond); }
+  .dlg p { margin: 0 0 10px; color: var(--mute); font-size: 0.92rem; }
+  .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .names label { display: grid; gap: 4px; min-width: 0; color: var(--team-text); font: 600 0.92rem var(--cond); }
+  .names input { width: 100%; min-width: 0; height: 2.4rem; padding: 0 10px; border-radius: var(--r); background: var(--night-2); border: 1px solid var(--line); border-left: 3px solid var(--team); font-weight: 600; }
+  .paste { display: flex; gap: 8px; margin-top: 12px; }
+  .check dl { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 0.9rem; }
+  .check dt { color: var(--mute); }
+  .check dd { margin: 0; overflow-wrap: anywhere; }
+  .verdict { margin: 12px 0 0 !important; padding: 9px 12px; color: var(--fog) !important; border-left: 4px solid var(--cash); background: rgba(118, 182, 93, 0.1); }
+  .verdict.warn { border-left-color: var(--amber); background: rgba(240, 165, 58, 0.1); }
+  .verdict.bad { border-left-color: var(--duo2); background: rgba(187, 70, 60, 0.14); }
+  @media (max-width: 520px) { .check dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .check dd { margin-bottom: 8px; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+    max-width: calc(100vw - 32px); padding: 10px 14px; background: #0e1113; border: 1px solid var(--line); border-left: 4px solid var(--cash);
+    font-size: 0.93rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .foot { padding: 0 16px 40px; color: var(--dim); font-size: 0.85rem; }
+  .foot p { margin: 0; max-width: 70ch; }
+
+  @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <h1>GTA IV online trophies</h1>
+      <p>Squad tracker for two boosting duos</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="save-state" id="saveState" data-open="backup" data-kind="">
+        <span class="dot" aria-hidden="true"></span><span id="saveStateText">Checking storage…</span>
+      </button>
+      <button type="button" class="btn small" data-open="backup">Squad &amp; backup</button>
+    </div>
+  </div>
+</header>
+
+<div class="navbar" id="navbar">
+  <div class="wrap navbar-in">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tabbtn-races" data-tab="races" aria-controls="tab-races">Races</button>
+      <button type="button" role="tab" id="tabbtn-team" data-tab="team" aria-controls="tab-team">Team jobs</button>
+      <button type="button" role="tab" id="tabbtn-duo" data-tab="duo" aria-controls="tab-duo">Duo jobs &amp; co-op</button>
+      <button type="button" role="tab" id="tabbtn-trophies" data-tab="trophies" aria-controls="tab-trophies">Trophies</button>
+    </nav>
+    <div class="views" role="group" aria-label="Players shown">
+      <button type="button" data-view="all4">Squad</button>
+      <button type="button" data-view="duo1" class="duo1"><span class="sw" aria-hidden="true"></span>Duo 1</button>
+      <button type="button" data-view="duo2" class="duo2"><span class="sw" aria-hidden="true"></span>Duo 2</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="notices"></div>
+
+  <section class="squad" aria-labelledby="squadTitle">
+    <div class="sec-head">
+      <div>
+        <h2 id="squadTitle">Auf Wiedersehen Petrovic</h2>
+        <p>119 wins each: all 54 tracks in both race modes, every ranked mode, Cops 'n Crooks on both sides and the three co-op missions.</p>
+      </div>
+      <button type="button" class="btn ghost small" data-open="backup">Edit names</button>
+    </div>
+    <div class="scoreboard" id="scoreboard"></div>
+  </section>
+
+  <section class="panel" id="tab-races" role="tabpanel" aria-labelledby="tabbtn-races" hidden>
+    <div class="sec-head">
+      <div>
+        <h2>Races</h2>
+        <p>Every track needs a win in a standard race (STD) and in a GTA race. Twenty different standard wins also unlock Top The Midnight Club.</p>
+      </div>
+    </div>
+    <div class="race-tools">
+      <div class="cats" id="raceCats" role="group" aria-label="Race type"></div>
+      <div class="race-tools-row">
+        <label class="search"><span class="sr">Search tracks</span><input id="raceSearch" type="search" placeholder="Search by track name or number" autocomplete="off"></label>
+        <label class="toggle"><input type="checkbox" id="hideDone"><span>Hide finished tracks</span></label>
+      </div>
+      <p class="tip">Quickest two-player setup: 1 lap and parked traffic, or low traffic for Free and Cannonball so spare cars spawn. Stay on the results screen until the game has saved.</p>
+    </div>
+    <div id="raceList"></div>
+  </section>
+
+  <section class="panel" id="tab-team" role="tabpanel" aria-labelledby="tabbtn-team" hidden>
+    <div class="sec-head">
+      <div>
+        <h2>Team jobs</h2>
+        <p>These need all four of you in one ranked lobby, so do them first whenever the whole squad is online. The four team modes plus a Cops 'n Crooks win unlock Taking It For The Team.</p>
+      </div>
+    </div>
+    <div id="teamBoard"></div>
+    <div class="sub">
+      <h3>Teamplayer</h3>
+      <p>Ranked Team Deathmatch, private slots at max, map Prison. Put everyone on a different team, then tick the three others as you kill them. For kills 4 and 5, one opponent leaves through the phone and rejoins from a PSN invite, twice: the game counts each rejoin as a new player.</p>
+      <div class="tp-grid" id="tpGrid"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-duo" role="tabpanel" aria-labelledby="tabbtn-duo" hidden>
+    <div class="sec-head">
+      <div>
+        <h2>Duo jobs &amp; co-op</h2>
+        <p>Each duo can boost these on its own in a two-player lobby.</p>
+      </div>
+    </div>
+    <div class="sub" style="margin-top:22px">
+      <h3>Free-for-all modes</h3>
+      <div id="ffaBoard"></div>
+    </div>
+    <div class="sub">
+      <h3>Co-op missions</h3>
+      <p>Enter your best time as m:ss. A time under Rockstar's target counts as the win and goes towards Fly The Co-op.</p>
+      <div id="coopBoard"></div>
+    </div>
+    <div class="sub">
+      <h3>Rank 10 cash</h3>
+      <p>Wanted needs rank 10, which takes $5,000,000 of ranked earnings.</p>
+      <div class="cash-grid" id="cashGrid"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-trophies" role="tabpanel" aria-labelledby="tabbtn-trophies" hidden>
+    <div class="sec-head">
+      <div>
+        <h2>Trophies</h2>
+        <p>Trophies the tracker can work out tick themselves. Tick the rest when they pop.</p>
+      </div>
+    </div>
+    <div id="trophyBoard"></div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p>Progress is stored in this browser on this device. Keep a backup code if you switch devices. Fan-made, not affiliated with Rockstar Games.</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">Squad &amp; backup</h2>
+      <button type="button" class="x" data-cmd="close" aria-label="Close">&times;</button>
+    </div>
+
+    <section>
+      <h3>Squad names</h3>
+      <div class="names">
+        <label class="duo1">Duo 1, first player<input data-name="p1" maxlength="22" autocomplete="off"></label>
+        <label class="duo1">Duo 1, second player<input data-name="p2" maxlength="22" autocomplete="off"></label>
+        <label class="duo2">Duo 2, first player<input data-name="p3" maxlength="22" autocomplete="off"></label>
+        <label class="duo2">Duo 2, second player<input data-name="p4" maxlength="22" autocomplete="off"></label>
+      </div>
+    </section>
+
+    <section>
+      <h3>Backup and move progress</h3>
+      <p>A save code holds everything, so you can keep it as a backup or load it on another device. Safari can clear a site's data after a week of browsing without opening it, so keep a recent code somewhere safe.</p>
+      <div class="row-btns">
+        <button type="button" class="btn primary small" data-cmd="copy-code">Copy save code</button>
+        <button type="button" class="btn small" data-cmd="copy-link" id="copyLinkBtn">Copy link with progress</button>
+        <button type="button" class="btn small" data-cmd="download">Download backup file</button>
+        <button type="button" class="btn small" data-cmd="load-file">Load backup file</button>
+      </div>
+      <div class="paste">
+        <label class="sr" for="pasteCode">Save code or link</label>
+        <input class="field" id="pasteCode" placeholder="Paste a save code or link" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn small" data-cmd="load-code">Load code</button>
+      </div>
+      <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
+    </section>
+
+    <!-- STORAGE CHECK: temporary. Remove this section (and renderCheck) once saving is confirmed on Safari and Chrome. -->
+    <section class="check">
+      <h3>Storage check</h3>
+      <p>To test: tick something, close the tab, open the tracker again and come back here. "Progress found when the page opened" should say yes.</p>
+      <dl id="checkList"></dl>
+      <p class="verdict" id="verdict"></p>
+    </section>
+
+    <section>
+      <h3>Start over</h3>
+      <p>Clears every tick, time and cash amount on this device. Player names stay.</p>
+      <button type="button" class="btn danger small" data-cmd="reset" data-confirm="Tap again to clear everything">Reset all progress</button>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p class="wrap">This tracker needs JavaScript turned on.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     STORAGE KEYS
+     ========================================================= */
+  var KEY = 'gta4-tracker:v5';
+  var UI_KEY = 'gta4-tracker:ui';
+  var LEGACY_JSON = 'gta4_local_duo_tracker_v4';
+  var LEGACY_CODE = 'gta4_duo_v4';
+
+  /* =========================================================
+     GAME DATA (ids and order must not change: save codes depend on them)
+     ========================================================= */
+  var PLAYERS = [
+    { id: 'p1', def: 'Player #1', duo: 'duo1' },
+    { id: 'p2', def: 'Player #2', duo: 'duo1' },
+    { id: 'p3', def: 'Player #3', duo: 'duo2' },
+    { id: 'p4', def: 'Player #4', duo: 'duo2' }
+  ];
+  var DUO_LABEL = { duo1: 'Duo 1', duo2: 'Duo 2' };
+
+  var RACE_CATS = [
+    { id: 'road', name: 'Road races', short: 'Road', tip: 'Parked traffic, 1 lap, supercars or sports cars.', tracks: [
+      { num: 1, id: 'r01', name: 'Driving While High' }, { num: 2, id: 'r02', name: 'Exhaust Fumes' },
+      { num: 3, id: 'r03', name: 'Thunder Road' }, { num: 4, id: 'r04', name: 'Industrial Action' },
+      { num: 5, id: 'r05', name: 'Short Circuit' }, { num: 6, id: 'r06', name: "Don't Look Down" },
+      { num: 7, id: 'r07', name: 'Duck and Weave' }, { num: 8, id: 'r08', name: 'Drag Kings' },
+      { num: 9, id: 'r09', name: 'Rize in the East' }, { num: 10, id: 'r10', name: 'Horse Punch' },
+      { num: 11, id: 'r11', name: 'Stars in your Eyes' }, { num: 12, id: 'r12', name: 'Road to Bohan' },
+      { num: 13, id: 'r13', name: 'Round the Block' }, { num: 14, id: 'r14', name: 'Southern Switch' },
+      { num: 15, id: 'r15', name: "Bogan's Run" }, { num: 16, id: 'r16', name: 'Bawhan Dash' },
+      { num: 17, id: 'r17', name: 'Heel-and-Toe' }, { num: 18, id: 'r18', name: 'Quick Knives' },
+      { num: 19, id: 'r19', name: 'Terminal Velocity' }, { num: 20, id: 'r20', name: 'Taxiing' }
+    ] },
+    { id: 'boats', name: 'Boat races', short: 'Boats', tip: '1 lap. Hold R2 and pull the left stick back slightly to plane over the waves.', tracks: [
+      { num: 21, id: 'r21', name: 'Beat the Bitch' }, { num: 22, id: 'r22', name: 'Water Hazard' },
+      { num: 23, id: 'r23', name: 'A.B.K. Endurance' }, { num: 24, id: 'r24', name: 'Get Wrecked' }
+    ] },
+    { id: 'helis', name: 'Helicopter races', short: 'Helis', tip: '1 lap. Use L1 and R1 to turn smoothly through the checkpoints.', tracks: [
+      { num: 25, id: 'r25', name: 'The 556 Connection' }, { num: 26, id: 'r26', name: 'Smoke Screen' },
+      { num: 27, id: 'r27', name: 'Noise Pollution' }, { num: 28, id: 'r28', name: 'Buzz the Tower' },
+      { num: 29, id: 'r29', name: 'Hard Eight' }, { num: 30, id: 'r30', name: 'Boogie Down' },
+      { num: 31, id: 'r31', name: 'Bohan Burning' }, { num: 32, id: 'r32', name: 'Big Dip' },
+      { num: 33, id: 'r33', name: 'Home Turf' }, { num: 34, id: 'r34', name: 'Grand Tour' }
+    ] },
+    { id: 'free', name: 'Free races', short: 'Free', tip: 'Point to point. Set traffic to low so replacement cars spawn.', tracks: [
+      { num: 35, id: 'r35', name: 'Black Gold' }, { num: 36, id: 'r36', name: 'Strip Off' },
+      { num: 37, id: 'r37', name: 'D-Day' }, { num: 38, id: 'r38', name: 'Track Marks' },
+      { num: 39, id: 'r39', name: 'Sinner & Saint' }, { num: 40, id: 'r40', name: 'Heart Stopper' },
+      { num: 41, id: 'r41', name: 'Coming Down' }, { num: 42, id: 'r42', name: 'Back Breaker' },
+      { num: 43, id: 'r43', name: 'Highs & Lows' }, { num: 44, id: 'r44', name: 'Business Trip' }
+    ] },
+    { id: 'cannonball', name: 'Cannonball runs', short: 'Cannonball', tip: 'Point to point through several checkpoints. Set traffic to low.', tracks: [
+      { num: 45, id: 'r45', name: 'Cargo Haul' }, { num: 46, id: 'r46', name: 'Long Way Round' },
+      { num: 47, id: 'r47', name: 'Getting Wood' }, { num: 48, id: 'r48', name: 'Docking' },
+      { num: 49, id: 'r49', name: "Pilgrim's Progress" }, { num: 50, id: 'r50', name: 'Donut Dash' },
+      { num: 51, id: 'r51', name: 'Get it Pumped' }, { num: 52, id: 'r52', name: 'Drive-thru' },
+      { num: 53, id: 'r53', name: 'In the Drink' }, { num: 54, id: 'r54', name: 'Take Off' }
+    ] }
+  ];
+
+  var TEAM_MODES = [
+    { id: 'tdm', name: 'Team Deathmatch', sub: 'Map: Prison, $500 target.' },
+    { id: 'tmw', name: 'Team Mafiya Work', sub: 'Map: Bohan, $2,500 target.' },
+    { id: 'tcj', name: 'Team Car Jack City', sub: '10 minutes.' },
+    { id: 'tw', name: 'Turf War', sub: '$1,000 target. Capture both territories.' },
+    { id: 'cnc_afo_cops', name: "Cops 'n Crooks: All for One, as cops", sub: 'Eliminate every crook before they reach the getaway vehicle.' },
+    { id: 'cnc_afo_crooks', name: "Cops 'n Crooks: All for One, as crooks", sub: 'Reach the getaway boat or van. Play both rounds in one match.' },
+    { id: 'cnc_ofa_cops', name: "Cops 'n Crooks: One for All, as cops", sub: 'Kill the boss before he reaches the extraction point.' },
+    { id: 'cnc_ofa_crooks', name: "Cops 'n Crooks: One for All, as crooks", sub: 'Escort the boss safely to the extraction point.' }
+  ];
+  var FFA_MODES = [
+    { id: 'dm', name: 'Deathmatch', sub: 'Two or more players. Map: Prison, $500 target (3 kills and a cash pickup).' },
+    { id: 'mw', name: 'Mafiya Work', sub: 'Two or more players. Map: Bohan, $2,500 target (2 or 3 quick jobs).' },
+    { id: 'cjc', name: 'Car Jack City', sub: 'Needs 4 players in the lobby to start; each player wins solo.' }
+  ];
+  var COOP = [
+    { id: 'db', name: 'Deal Breaker', targetStr: '7:03', targetSec: 423, tip: 'Best with only two players, so just one enemy boat and bike group spawns. Fly the chopper to the roof, clear from the top down, RPG the boat.' },
+    { id: 'noose', name: "Hangman's NOOSE", targetStr: '2:32', targetSec: 152, tip: 'Drive the baggage cart to the plane and clear SWAT while your partner fetches the Annihilator, pick up Petrovic and crash-land into the finish marker.' },
+    { id: 'bdb2', name: 'Bomb da Base II', targetStr: '5:34', targetSec: 334, tip: 'Take the armoured van cleanly, fly the chopper to the ship. One plants the bridge bomb, the other drops to the lower-deck bomb, then jump off the ship.' }
+  ];
+  var TROPHIES = [
+    { id: 't_teeth', name: 'Cut Your Teeth', desc: 'Earn a rank promotion in multiplayer (rank 1 at $1,000). Ticks itself from the cash tracker.', auto: 'teeth' },
+    { id: 't_rockstar', name: 'Let Sleeping Rockstars Lie', desc: 'In a ranked match, kill a Rockstar developer or any player who already has this trophy.', auto: null },
+    { id: 't_pistol', name: 'Top of the Food Chain', desc: 'Kill 20 players with a pistol in a ranked deathmatch.', auto: null },
+    { id: 't_join_mc', name: 'Join The Midnight Club', desc: 'Win a ranked race without damaging your vehicle too much (Damage: Scrapes Only).', auto: null },
+    { id: 't_teamplayer', name: 'Teamplayer', desc: "Kill 5 different players who aren't on your team in a ranked team game. Ticks itself from the helper in Team jobs.", auto: 'teamplayer' },
+    { id: 't_taking_team', name: 'Taking It For The Team', desc: "Be on the winning team in every ranked team game. Ticks itself from Team jobs.", auto: 'taking_team' },
+    { id: 't_top_mc', name: 'Top The Midnight Club', desc: 'Win 20 different ranked standard races. Ticks itself from your STD race wins.', auto: 'top_mc' },
+    { id: 't_fly_coop', name: 'Fly The Co-op', desc: "Beat Rockstar's times in Deal Breaker (7:03), Hangman's NOOSE (2:32) and Bomb da Base II (5:34). Ticks itself from your best times.", auto: 'fly_coop' },
+    { id: 't_petrovic', name: 'Auf Wiedersehen Petrovic', desc: "Win every ranked mode, all 54 tracks in both race modes and Cops 'n Crooks on both sides. Ticks itself at 119 of 119.", auto: 'awp' },
+    { id: 't_wanted', name: 'Wanted', desc: 'Reach rank 10 ($5,000,000). Ticks itself from the cash tracker.', auto: 'wanted' }
+  ];
+  var RANKS = [0, 1000, 10000, 50000, 100000, 250000, 500000, 750000, 1000000, 2500000, 5000000];
+  var RANK10 = 5000000;
+  var NOOSE_RUN = 4500;
+  var CASH_STEP = 45000;
+
+  var ALL_TRACKS = [];
+  RACE_CATS.forEach(function (c) { c.tracks.forEach(function (t) { ALL_TRACKS.push(t); }); });
+  var TRACK_IDS = ALL_TRACKS.map(function (t) { return t.id; });
+  var MODES = TEAM_MODES.concat(FFA_MODES);
+  var TP_KEYS = ['k1', 'k2', 'k3', 'rejoin4', 'rejoin5'];
+  var TEAM4 = ['tdm', 'tmw', 'tcj', 'tw'];
+  var CNC = ['cnc_afo_cops', 'cnc_afo_crooks', 'cnc_ofa_cops', 'cnc_ofa_crooks'];
+  var FFA = ['dm', 'mw', 'cjc'];
+
+  /* =========================================================
+     STATE
+     ========================================================= */
+  function blankState() {
+    var s = { playerNames: {}, races: {}, modes: {}, coop: {}, teamplayerMatrix: {}, wantedCash: {}, manualTrophies: {}, updatedAt: 0 };
+    PLAYERS.forEach(function (p) {
+      s.playerNames[p.id] = p.def;
+      s.teamplayerMatrix[p.id] = { k1: false, k2: false, k3: false, rejoin4: false, rejoin5: false };
+      s.wantedCash[p.id] = 0;
+    });
+    TRACK_IDS.forEach(function (t) { s.races[t] = {}; PLAYERS.forEach(function (p) { s.races[t][p.id] = { std: false, gta: false }; }); });
+    MODES.forEach(function (m) { s.modes[m.id] = {}; PLAYERS.forEach(function (p) { s.modes[m.id][p.id] = false; }); });
+    COOP.forEach(function (c) { s.coop[c.id] = {}; PLAYERS.forEach(function (p) { s.coop[c.id][p.id] = { win: false, bestTime: '' }; }); });
+    TROPHIES.forEach(function (t) { s.manualTrophies[t.id] = {}; PLAYERS.forEach(function (p) { s.manualTrophies[t.id][p.id] = false; }); });
+    return s;
+  }
+
+  function dig(o, path) {
+    for (var i = 0; i < path.length; i++) {
+      if (!o || typeof o !== 'object') return undefined;
+      o = o[path[i]];
+    }
+    return o;
+  }
+
+  // Accepts this version's JSON and the previous (v4) JSON export.
+  function normalize(src) {
+    var s = blankState();
+    if (!src || typeof src !== 'object') return s;
+    PLAYERS.forEach(function (p) {
+      var n = dig(src, ['playerNames', p.id]);
+      if (typeof n === 'string' && n.trim()) s.playerNames[p.id] = n.trim().slice(0, 22);
+      TP_KEYS.forEach(function (k) { s.teamplayerMatrix[p.id][k] = !!dig(src, ['teamplayerMatrix', p.id, k]); });
+      var cash = Number(dig(src, ['wantedCash', p.id]));
+      s.wantedCash[p.id] = isFinite(cash) && cash > 0 ? Math.min(Math.round(cash), 99999999) : 0;
+      TRACK_IDS.forEach(function (t) {
+        s.races[t][p.id].std = !!dig(src, ['races', t, p.id, 'std']);
+        s.races[t][p.id].gta = !!dig(src, ['races', t, p.id, 'gta']);
+      });
+      MODES.forEach(function (m) { s.modes[m.id][p.id] = !!dig(src, ['modes', m.id, p.id]); });
+      COOP.forEach(function (c) {
+        s.coop[c.id][p.id].win = !!dig(src, ['coop', c.id, p.id, 'win']);
+        var bt = dig(src, ['coop', c.id, p.id, 'bestTime']);
+        s.coop[c.id][p.id].bestTime = typeof bt === 'string' ? bt.trim().slice(0, 8) : '';
+      });
+      TROPHIES.forEach(function (t) { s.manualTrophies[t.id][p.id] = !!dig(src, ['manualTrophies', t.id, p.id]); });
+    });
+    var ts = Number(src.updatedAt);
+    s.updatedAt = isFinite(ts) && ts > 0 ? ts : 0;
+    return s;
+  }
+
+  function hasProgress(s) {
+    function anyTrue(o) {
+      return Object.keys(o).some(function (k) { var v = o[k]; return v === true || (v && typeof v === 'object' && anyTrue(v)); });
+    }
+    return anyTrue(s.races) || anyTrue(s.modes) || anyTrue(s.coop) || anyTrue(s.teamplayerMatrix) || anyTrue(s.manualTrophies) ||
+      PLAYERS.some(function (p) { return s.wantedCash[p.id] > 0; }) ||
+      COOP.some(function (c) { return PLAYERS.some(function (p) { return !!s.coop[c.id][p.id].bestTime; }); });
+  }
+
+  var state = blankState();
+
+  /* =========================================================
+     SAVE CODES (same format as the previous version, so old codes still load)
+     ========================================================= */
+  function toB64(bin) { return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function fromB64(s) { var b = s.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return atob(b); }
+
+  function encodeCode(s) {
+    var bits = [];
+    TRACK_IDS.forEach(function (t) { PLAYERS.forEach(function (p) { bits.push(s.races[t][p.id].std ? 1 : 0); bits.push(s.races[t][p.id].gta ? 1 : 0); }); });
+    MODES.forEach(function (m) { PLAYERS.forEach(function (p) { bits.push(s.modes[m.id][p.id] ? 1 : 0); }); });
+    COOP.forEach(function (c) { PLAYERS.forEach(function (p) { bits.push(s.coop[c.id][p.id].win ? 1 : 0); }); });
+    PLAYERS.forEach(function (p) { TP_KEYS.forEach(function (k) { bits.push(s.teamplayerMatrix[p.id][k] ? 1 : 0); }); });
+    TROPHIES.forEach(function (t) { PLAYERS.forEach(function (p) { bits.push(s.manualTrophies[t.id][p.id] ? 1 : 0); }); });
+    var bytes = new Uint8Array(Math.ceil(bits.length / 8));
+    bits.forEach(function (b, i) { if (b) bytes[i >> 3] |= 1 << (i & 7); });
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    var payload = [
+      toB64(bin),
+      PLAYERS.map(function (p) { return s.playerNames[p.id] === p.def ? '' : s.playerNames[p.id]; }),
+      COOP.map(function (c) { return PLAYERS.map(function (p) { return s.coop[c.id][p.id].bestTime || ''; }); }),
+      PLAYERS.map(function (p) { return Number(s.wantedCash[p.id] || 0); }),
+      Math.floor((s.updatedAt || Date.now()) / 1000)
+    ];
+    return toB64(encodeURIComponent(JSON.stringify(payload)));
+  }
+
+  function decodeCode(code) {
+    try {
+      if (!code) return null;
+      var parsed = JSON.parse(decodeURIComponent(fromB64(code)));
+      var arr = Array.isArray(parsed);
+      var bitsB64 = arr ? parsed[0] : parsed.b;
+      var names = arr ? parsed[1] : parsed.n;
+      var times = arr ? parsed[2] : parsed.t;
+      var cash = arr ? parsed[3] : parsed.c;
+      var ts = arr ? parsed[4] : null;
+      if (typeof bitsB64 !== 'string' || !bitsB64) return null;
+      var bin = fromB64(bitsB64);
+      var i = 0;
+      function bit() { var v = ((bin.charCodeAt(i >> 3) || 0) & (1 << (i & 7))) !== 0; i++; return v; }
+      var s = blankState();
+      TRACK_IDS.forEach(function (t) { PLAYERS.forEach(function (p) { s.races[t][p.id].std = bit(); s.races[t][p.id].gta = bit(); }); });
+      MODES.forEach(function (m) { PLAYERS.forEach(function (p) { s.modes[m.id][p.id] = bit(); }); });
+      COOP.forEach(function (c, ci) {
+        PLAYERS.forEach(function (p, pi) {
+          s.coop[c.id][p.id].win = bit();
+          var bt = times && times[ci] && times[ci][pi];
+          s.coop[c.id][p.id].bestTime = typeof bt === 'string' ? bt.slice(0, 8) : '';
+        });
+      });
+      PLAYERS.forEach(function (p) { TP_KEYS.forEach(function (k) { s.teamplayerMatrix[p.id][k] = bit(); }); });
+      TROPHIES.forEach(function (t) { PLAYERS.forEach(function (p) { s.manualTrophies[t.id][p.id] = bit(); }); });
+      if (Array.isArray(names)) PLAYERS.forEach(function (p, idx) { if (typeof names[idx] === 'string' && names[idx].trim()) s.playerNames[p.id] = names[idx].trim().slice(0, 22); });
+      if (Array.isArray(cash)) PLAYERS.forEach(function (p, idx) { var v = Number(cash[idx]); s.wantedCash[p.id] = isFinite(v) && v > 0 ? Math.round(v) : 0; });
+      if (ts) s.updatedAt = Number(ts) * 1000;
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function extractCode(text) {
+    var t = String(text || '').trim();
+    var m = t.match(/#(?:load|state)=([A-Za-z0-9_\-]+)/);
+    if (m) return m[1];
+    return t.replace(/\s+/g, '');
+  }
+
+  /* =========================================================
+     STATS
+     ========================================================= */
+  function parseTime(str) {
+    var s = String(str || '').trim();
+    var m = s.match(/^(\d{1,2})[:.,'](\d{2})$/) || s.match(/^(\d{1,2})(\d{2})$/);
+    if (!m) return null;
+    var secs = Number(m[2]);
+    if (secs >= 60) return null;
+    return Number(m[1]) * 60 + secs;
+  }
+  function fmtSec(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function rankFor(cash) { var r = 0; RANKS.forEach(function (v, i) { if (cash >= v) r = i; }); return r; }
+
+  function stats(pid) {
+    var std = 0, gta = 0;
+    TRACK_IDS.forEach(function (t) { var r = state.races[t][pid]; if (r.std) std++; if (r.gta) gta++; });
+    var team = TEAM4.filter(function (id) { return state.modes[id][pid]; }).length;
+    var cncAll = CNC.every(function (id) { return state.modes[id][pid]; });
+    var cncAny = CNC.some(function (id) { return state.modes[id][pid]; });
+    var teamJobs = TEAM_MODES.filter(function (m) { return state.modes[m.id][pid]; }).length;
+    var ffa = FFA.filter(function (id) { return state.modes[id][pid]; }).length;
+    var coopWins = 0, coopBeaten = 0;
+    COOP.forEach(function (c) {
+      var e = state.coop[c.id][pid];
+      var sec = parseTime(e.bestTime);
+      var beat = sec !== null && sec <= c.targetSec;
+      if (e.win || beat) coopWins++;
+      if (beat) coopBeaten++;
+    });
+    var cash = state.wantedCash[pid] || 0;
+    var st = {
+      std: std, gta: gta, teamJobs: teamJobs, ffa: ffa, coopWins: coopWins, coopBeaten: coopBeaten,
+      awp: std + gta + team + (cncAll ? 1 : 0) + ffa + coopWins,
+      tp: TP_KEYS.filter(function (k) { return state.teamplayerMatrix[pid][k]; }).length,
+      cash: cash, rank: rankFor(cash), takingTeam: team === 4 && cncAny
+    };
+    st.trophies = TROPHIES.filter(function (t) { return trophyAuto(t, st) || state.manualTrophies[t.id][pid]; }).length;
+    return st;
+  }
+
+  function trophyAuto(t, st) {
+    switch (t.auto) {
+      case 'teeth': return st.cash >= 1000;
+      case 'teamplayer': return st.tp === 5;
+      case 'taking_team': return st.takingTeam;
+      case 'top_mc': return st.std >= 20;
+      case 'fly_coop': return st.coopBeaten === 3;
+      case 'awp': return st.awp === 119;
+      case 'wanted': return st.cash >= RANK10;
+      default: return false;
+    }
+  }
+
+  /* =========================================================
+     ENVIRONMENT + BROWSER STORAGE
+     ========================================================= */
+  var env = {
+    origin: '', framed: false, sitesEmbed: false,
+    storage: false, storageErr: '', foundOnLoad: null, fromLegacy: false,
+    lastSaved: null, persist: 'Not checked yet'
+  };
+  try { env.origin = window.origin || location.origin || ''; } catch (e) { env.origin = ''; }
+  try { env.framed = window.self !== window.top; } catch (e) { env.framed = true; }
+  env.sitesEmbed = /googleusercontent\.com$/i.test(hostOf(env.origin));
+
+  function hostOf(origin) { try { return new URL(origin).hostname; } catch (e) { return ''; } }
+
+  function testStorage() {
+    try {
+      var k = 'gta4-tracker:test';
+      localStorage.setItem(k, '1');
+      var ok = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+      return ok;
+    } catch (e) {
+      env.storageErr = (e && e.name) || 'Error';
+      return false;
+    }
+  }
+
+  function save() {
+    if (env.storage) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(state));
+        env.lastSaved = new Date();
+      } catch (e) {
+        env.storage = false;
+        env.storageErr = (e && e.name) || 'Error';
+        renderNotices();
+      }
+    }
+    renderStatus();
+    if (el.dlg.open) renderCheck();
+    requestPersistOnce();
+  }
+
+  function commit() {
+    state.updatedAt = Date.now();
+    save();
+  }
+
+  var persistAsked = false;
+  function requestPersistOnce() {
+    if (persistAsked || !env.storage || env.framed || env.sitesEmbed) return;
+    persistAsked = true;
+    var sm = navigator.storage;
+    if (!sm || !sm.persist || !sm.persisted) { env.persist = 'Not supported in this browser'; return; }
+    sm.persisted().then(function (already) {
+      if (already) { env.persist = 'Yes'; return; }
+      if (/firefox/i.test(navigator.userAgent)) { env.persist = 'Not requested (Firefox would ask with a prompt)'; return; }
+      return sm.persist().then(function (ok) { env.persist = ok ? 'Yes' : 'No. The browser decides this; progress still saves'; });
+    }).catch(function () { env.persist = 'Could not check'; }).then(function () { if (el.dlg.open) renderCheck(); });
+  }
+
+  /* =========================================================
+     UI PREFERENCES (per device, not part of save codes)
+     ========================================================= */
+  var ui = {
+    tab: 'races',
+    view: (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 'duo1' : 'all4',
+    cat: 'all',
+    hideDone: false
+  };
+  function loadUI() {
+    try {
+      var o = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+      if (!o || typeof o !== 'object') return;
+      if (['races', 'team', 'duo', 'trophies'].indexOf(o.tab) > -1) ui.tab = o.tab;
+      if (['all4', 'duo1', 'duo2'].indexOf(o.view) > -1) ui.view = o.view;
+      if (o.cat === 'all' || RACE_CATS.some(function (c) { return c.id === o.cat; })) ui.cat = o.cat;
+      ui.hideDone = !!o.hideDone;
+    } catch (e) {}
+  }
+  function saveUI() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    navbar: $('navbar'), notices: $('notices'), scoreboard: $('scoreboard'),
+    saveState: $('saveState'), saveStateText: $('saveStateText'),
+    raceCats: $('raceCats'), raceSearch: $('raceSearch'), hideDone: $('hideDone'), raceList: $('raceList'),
+    teamBoard: $('teamBoard'), tpGrid: $('tpGrid'), ffaBoard: $('ffaBoard'), coopBoard: $('coopBoard'), cashGrid: $('cashGrid'),
+    trophyBoard: $('trophyBoard'), dlg: $('dlg'), checkList: $('checkList'), verdict: $('verdict'),
+    paste: $('pasteCode'), fileIn: $('fileIn'), copyLinkBtn: $('copyLinkBtn'), toast: $('toast')
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function money(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function fmtDate(ts) { try { return new Date(ts).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(new Date(ts)); } }
+  function fmtClock(d) { return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function pname(id) { return state.playerNames[id] || PLAYERS.filter(function (p) { return p.id === id; })[0].def; }
+  function visible() { return ui.view === 'all4' ? PLAYERS : PLAYERS.filter(function (p) { return p.duo === ui.view; }); }
+  function visibleDuos() { return ui.view === 'all4' ? ['duo1', 'duo2'] : [ui.view]; }
+
+  var toastTimer;
+  function toast(msg) {
+    var host = el.dlg.open ? el.dlg : document.body;
+    if (el.toast.parentNode !== host) host.appendChild(el.toast);
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.hidden = true; }, 2800);
+  }
+
+  // Keeps keyboard focus on the same control after a section re-renders.
+  function focusSel() {
+    var a = document.activeElement;
+    if (!a || a === document.body || !a.dataset) return null;
+    if (a.dataset.k) return '[data-k="' + a.dataset.k + '"]';
+    if (a.dataset.time) return '[data-time="' + a.dataset.time + '"][data-p="' + a.dataset.p + '"]';
+    if (a.dataset.cash) return '[data-cash="' + a.dataset.cash + '"]';
+    if (a.dataset.cmd && a.dataset.p) return '[data-cmd="' + a.dataset.cmd + '"][data-p="' + a.dataset.p + '"]';
+    return null;
+  }
+  function rerender(fn) {
+    var sel = focusSel();
+    fn();
+    if (sel) {
+      var n = document.querySelector(sel);
+      if (n && n !== document.activeElement) n.focus({ preventScroll: true });
+    }
+  }
+
+  function chip(o) {
+    var k = [o.act, o.item, o.p, o.sub || ''].join('|');
+    return '<button type="button" class="chip" data-act="' + o.act + '" data-item="' + o.item + '" data-p="' + o.p + '"' +
+      (o.sub ? ' data-sub="' + o.sub + '"' : '') + ' data-k="' + k + '" aria-pressed="' + (!!o.on) + '" aria-label="' + esc(o.aria) + '"' +
+      (o.disabled ? ' disabled' : '') + (o.title ? ' title="' + esc(o.title) + '"' : '') + '>' + o.label + '</button>';
+  }
+  function boardHead(label, players) {
+    return '<div class="bhead" aria-hidden="true"><span class="blabel">' + label + '</span><span class="cells">' +
+      players.map(function (p) { return '<span class="hcell ' + p.duo + '">' + esc(pname(p.id)) + '</span>'; }).join('') + '</span></div>';
+  }
+  function cell(p, inner) {
+    return '<div class="cell ' + p.duo + '"><span class="who">' + esc(pname(p.id)) + '</span>' + inner + '</div>';
+  }
+  function boardOpen(players, extraClass, cw) {
+    var n = players.length;
+    return '<div class="board' + (extraClass ? ' ' + extraClass : '') + '" data-n="' + n + '" style="--n:' + n + (cw ? ';--cw:' + cw : '') + '">';
+  }
+
+  /* =========================================================
+     RENDER: status, notices, scoreboard
+     ========================================================= */
+  function renderStatus() {
+    var kind, text;
+    if (env.sitesEmbed || !env.storage) { kind = 'off'; text = 'Not saving'; }
+    else if (env.framed) { kind = 'warn'; text = 'Saving inside an embed'; }
+    else { kind = 'ok'; text = env.lastSaved ? 'Saved ' + env.lastSaved.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : 'Saving on this device'; }
+    el.saveState.dataset.kind = kind;
+    el.saveStateText.textContent = text;
+    el.saveState.title = 'Open the storage check';
+  }
+
+  var pendingImport = null;
+  function fullPageUrl() { return /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : ''; }
+
+  function renderNotices() {
+    var out = [];
+    if (pendingImport) {
+      out.push('<div class="notice"><p>This link carries saved progress from ' + esc(fmtDate(pendingImport.updatedAt || Date.now())) +
+        '. Loading it replaces the progress saved on this device.</p><div class="row-btns">' +
+        '<button type="button" class="btn primary small" data-cmd="import-link">Load progress</button>' +
+        '<button type="button" class="btn ghost small" data-cmd="dismiss-link">Keep mine</button></div></div>');
+    }
+    if (env.sitesEmbed) {
+      out.push('<div class="notice bad"><p><strong>Progress can\'t be saved in this copy.</strong> Google Sites runs embedded code from a new web address on every visit, so the browser treats each visit as a brand-new site and starts empty. Open the tracker from its own address instead, or copy a save code before you leave.</p>' +
+        '<button type="button" class="btn small" data-open="backup">Squad &amp; backup</button></div>');
+    } else if (!env.storage) {
+      out.push('<div class="notice bad"><p><strong>This browser isn\'t letting the tracker save.</strong> Private browsing or blocked site data stops it. Copy a save code before you close the page.</p>' +
+        '<button type="button" class="btn small" data-open="backup">Squad &amp; backup</button></div>');
+    } else if (env.framed) {
+      var url = fullPageUrl();
+      out.push('<div class="notice"><p>You\'re using the tracker inside another page. Progress saved here is kept apart from the full page, and Safari deletes it when it quits.</p>' +
+        (url ? '<a class="btn small" href="' + esc(url) + '" target="_blank" rel="noopener">Open full page</a>' : '') + '</div>');
+    }
+    el.notices.innerHTML = out.join('');
+  }
+
+  function renderScore() {
+    var players = visible();
+    el.scoreboard.dataset.n = players.length;
+    el.scoreboard.innerHTML = players.map(function (p) {
+      var s = stats(p.id);
+      var pct = Math.round(s.awp / 119 * 1000) / 10;
+      function stat(label, val, max) {
+        return '<div><dt>' + label + '</dt><dd' + (val >= max ? ' class="full"' : '') + '>' + val + '/' + max + '</dd></div>';
+      }
+      return '<article class="srow ' + p.duo + '">' +
+        '<div class="s-top"><div class="s-id"><h3 class="s-name">' + esc(pname(p.id)) + '</h3><span class="s-duo">' + DUO_LABEL[p.duo] + '</span></div>' +
+        '<div class="s-money"><span class="s-rank">Rank ' + s.rank + '</span><span class="cash">$' + money(s.cash) + '</span></div></div>' +
+        '<div class="s-bar"><div class="meter' + (s.awp >= 119 ? ' full' : '') + '" role="progressbar" aria-label="' + esc(pname(p.id)) + ': Auf Wiedersehen Petrovic wins" aria-valuemin="0" aria-valuemax="119" aria-valuenow="' + s.awp + '"><i style="width:' + pct + '%"></i></div>' +
+        '<span class="s-awp"><b>' + s.awp + '</b>/119</span></div>' +
+        '<dl class="s-stats">' + stat('STD', s.std, 54) + stat('GTA', s.gta, 54) + stat('Team jobs', s.teamJobs, 8) +
+        stat('Duo &amp; co-op', s.ffa + s.coopWins, 6) + stat('Trophies', s.trophies, 10) + '</dl></article>';
+    }).join('');
+  }
+
+  /* =========================================================
+     RENDER: races
+     ========================================================= */
+  var keepVisible = {};
+  var openBulk = {};
+
+  function trackDone(tid, players) {
+    var r = state.races[tid];
+    return players.every(function (p) { return r[p.id].std && r[p.id].gta; });
+  }
+
+  function bulkControls(id, kind) {
+    var btns = visibleDuos().map(function (d) {
+      return '<button type="button" class="btn small" data-cmd="' + kind + '" data-set="' + id + '" data-duo="' + d + '" data-val="1">Tick all for ' + DUO_LABEL[d] + '</button>' +
+        '<button type="button" class="btn small danger" data-cmd="' + kind + '" data-set="' + id + '" data-duo="' + d + '" data-val="0" data-confirm="Tap again to clear">Clear ' + DUO_LABEL[d] + '</button>';
+    }).join('');
+    return '<details class="bulk" data-bulk="' + kind + ':' + id + '"' + (openBulk[kind + ':' + id] ? ' open' : '') + '><summary>Bulk edit</summary><div class="row-btns">' + btns + '</div></details>';
+  }
+
+  function raceRow(t, players) {
+    var r = state.races[t.id];
+    return '<div class="brow' + (trackDone(t.id, players) ? ' is-done' : '') + '">' +
+      '<div class="bname"><span class="num">' + String(t.num).padStart(2, '0') + '</span><span class="tname">' + esc(t.name) + '</span></div>' +
+      '<div class="cells">' + players.map(function (p) {
+        var nm = pname(p.id);
+        return cell(p, '<span class="pair">' +
+          chip({ act: 'race', item: t.id, p: p.id, sub: 'std', on: r[p.id].std, label: 'STD', aria: nm + ': standard race win on ' + t.name }) +
+          chip({ act: 'race', item: t.id, p: p.id, sub: 'gta', on: r[p.id].gta, label: 'GTA', aria: nm + ': GTA race win on ' + t.name }) +
+          '</span>');
+      }).join('') + '</div></div>';
+  }
+
+  function renderRaces() {
+    var players = visible();
+    var cats = [{ id: 'all', short: 'All', n: ALL_TRACKS.length }].concat(RACE_CATS.map(function (c) { return { id: c.id, short: c.short, n: c.tracks.length }; }));
+    el.raceCats.innerHTML = cats.map(function (c) {
+      return '<button type="button" data-filter-cat="' + c.id + '" aria-pressed="' + (ui.cat === c.id) + '">' + c.short + '<span class="n">' + c.n + '</span></button>';
+    }).join('');
+
+    var q = el.raceSearch.value.trim().toLowerCase();
+    var qNum = q.replace(/^#/, '');
+    var isNum = /^\d+$/.test(qNum);
+    var list = ui.cat === 'all' ? RACE_CATS : RACE_CATS.filter(function (c) { return c.id === ui.cat; });
+    var html = '';
+    list.forEach(function (c) {
+      var done = c.tracks.filter(function (t) { return trackDone(t.id, players); }).length;
+      var rows = c.tracks.filter(function (t) {
+        if (q) {
+          var hit = isNum ? Number(qNum) === t.num : t.name.toLowerCase().indexOf(q) > -1;
+          if (!hit) return false;
+        }
+        if (ui.hideDone && trackDone(t.id, players) && !keepVisible[t.id]) return false;
+        return true;
+      });
+      if (!rows.length) return;
+      html += '<section class="cat" aria-labelledby="cat-' + c.id + '">' +
+        '<div class="cat-head"><h3 id="cat-' + c.id + '">' + c.name + '</h3><span class="count">' + done + ' of ' + c.tracks.length + ' finished</span>' + bulkControls(c.id, 'bulk-races') + '</div>' +
+        '<p class="cat-tip">' + esc(c.tip) + '</p>' +
+        boardOpen(players, 'races', '9rem') + boardHead('Track', players) + rows.map(function (t) { return raceRow(t, players); }).join('') + '</div>' +
+        '</section>';
+    });
+    if (!html) {
+      html = '<p class="empty">' + (q ? 'No track matches "' + esc(el.raceSearch.value.trim()) + '".' : 'Every track here is finished for ' + (ui.view === 'all4' ? 'the whole squad' : DUO_LABEL[ui.view]) + '.') + '</p>';
+    }
+    el.raceList.innerHTML = html;
+  }
+
+  /* =========================================================
+     RENDER: team jobs, duo jobs, trophies
+     ========================================================= */
+  function modeBoard(modes, players, label) {
+    return boardOpen(players, '', '7.25rem') + boardHead(label, players) + modes.map(function (m) {
+      var done = players.every(function (p) { return state.modes[m.id][p.id]; });
+      return '<div class="brow' + (done ? ' is-done' : '') + '"><div class="bname"><span class="tname">' + esc(m.name) + '<span class="bsub">' + esc(m.sub) + '</span></span></div>' +
+        '<div class="cells">' + players.map(function (p) {
+          return cell(p, chip({ act: 'mode', item: m.id, p: p.id, on: state.modes[m.id][p.id], label: 'Won', aria: pname(p.id) + ' won ' + m.name }));
+        }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function tpPanel(p) {
+    var m = state.teamplayerMatrix[p.id];
+    var opp = PLAYERS.filter(function (o) { return o.id !== p.id; });
+    var steps = [
+      ['k1', 'Kill ' + pname(opp[0].id)],
+      ['k2', 'Kill ' + pname(opp[1].id)],
+      ['k3', 'Kill ' + pname(opp[2].id)],
+      ['rejoin4', 'Kill an opponent after their first rejoin'],
+      ['rejoin5', 'Kill an opponent after their second rejoin']
+    ];
+    var count = TP_KEYS.filter(function (k) { return m[k]; }).length;
+    return '<article class="tp ' + p.duo + (count === 5 ? ' is-done' : '') + '"><header><h4>' + esc(pname(p.id)) + '</h4><span class="tp-count">' + (count === 5 ? 'Trophy done' : count + ' of 5') + '</span></header><ul>' +
+      steps.map(function (s) {
+        return '<li><button type="button" class="step" data-act="tp" data-item="' + s[0] + '" data-p="' + p.id + '" data-k="tp|' + s[0] + '|' + p.id + '|" aria-pressed="' + !!m[s[0]] + '">' +
+          '<span class="box" aria-hidden="true"></span><span class="lbl">' + esc(s[1]) + '</span></button></li>';
+      }).join('') + '</ul></article>';
+  }
+
+  function renderTeam() {
+    var players = visible();
+    el.teamBoard.innerHTML = '<div class="cat-head" style="border:0;padding:0;margin-top:12px">' + bulkControls('team', 'bulk-modes') + '</div>' + modeBoard(TEAM_MODES, players, 'Mode');
+    el.tpGrid.innerHTML = players.map(tpPanel).join('');
+  }
+
+  function coopBoard(players) {
+    return boardOpen(players, 'coop') + boardHead('Mission', players) + COOP.map(function (c) {
+      var done = players.every(function (p) { var e = state.coop[c.id][p.id]; var sec = parseTime(e.bestTime); return e.win || (sec !== null && sec <= c.targetSec); });
+      return '<div class="brow' + (done ? ' is-done' : '') + '"><div class="bname"><span class="tname">' + esc(c.name) + '<span class="target">under ' + c.targetStr + '</span><span class="bsub">' + esc(c.tip) + '</span></span></div>' +
+        '<div class="cells">' + players.map(function (p) {
+          var e = state.coop[c.id][p.id];
+          var sec = parseTime(e.bestTime);
+          var beat = sec !== null && sec <= c.targetSec;
+          var bad = !!e.bestTime && sec === null;
+          var note = beat ? 'Beat ' + c.targetStr : bad ? 'Use m:ss, like 6:58' : sec !== null ? fmtSec(sec - c.targetSec) + ' too slow' : 'Target ' + c.targetStr;
+          var cls = beat ? ' beat' : bad ? ' bad' : sec !== null ? ' slow' : '';
+          return cell(p, '<span class="coop-ctl">' +
+            chip({ act: 'coop', item: c.id, p: p.id, on: e.win || beat, label: 'Won', aria: pname(p.id) + ' won ' + c.name, disabled: beat, title: beat ? 'Counts as won: the best time beats the target' : '' }) +
+            '<input class="time' + cls + '" data-time="' + c.id + '" data-p="' + p.id + '" value="' + esc(e.bestTime) + '" placeholder="m:ss" inputmode="decimal" autocomplete="off" aria-label="' + esc(pname(p.id)) + ': best time in ' + esc(c.name) + '">' +
+            '</span><span class="time-note' + (beat ? ' ok' : '') + '">' + note + '</span>');
+        }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function cashPanel(p) {
+    var cash = state.wantedCash[p.id] || 0;
+    var rank = rankFor(cash);
+    var pct = Math.min(100, cash / RANK10 * 100);
+    var left = Math.max(0, RANK10 - cash);
+    var note = rank >= 10 ? 'Rank 10 reached. Wanted is done.' :
+      'Next rank at $' + money(RANKS[rank + 1]) + '. $' + money(left) + ' to rank 10, about ' + money(Math.ceil(left / NOOSE_RUN)) + " Hangman's NOOSE runs at $4,500 each.";
+    return '<article class="cp ' + p.duo + '"><header><h4>' + esc(pname(p.id)) + '</h4><span class="cp-rank">Rank ' + rank + '</span></header>' +
+      '<div class="cp-row"><label class="money-in"><span class="sr">Ranked cash for ' + esc(pname(p.id)) + '</span><input data-cash="' + p.id + '" inputmode="numeric" autocomplete="off" value="' + money(cash) + '"></label>' +
+      '<button type="button" class="btn small" data-cmd="add-cash" data-p="' + p.id + '" title="About ten Hangman\'s NOOSE runs">+$45,000</button></div>' +
+      '<div class="meter' + (rank >= 10 ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div><p class="cp-note">' + note + '</p></article>';
+  }
+
+  function renderDuo() {
+    var players = visible();
+    el.ffaBoard.innerHTML = modeBoard(FFA_MODES, players, 'Mode');
+    el.coopBoard.innerHTML = coopBoard(players);
+    el.cashGrid.innerHTML = players.map(cashPanel).join('');
+  }
+
+  function renderTrophies() {
+    var players = visible();
+    var st = {};
+    players.forEach(function (p) { st[p.id] = stats(p.id); });
+    el.trophyBoard.innerHTML = boardOpen(players, '', '7.25rem') + boardHead('Trophy', players) + TROPHIES.map(function (t) {
+      var all = players.every(function (p) { return trophyAuto(t, st[p.id]) || state.manualTrophies[t.id][p.id]; });
+      return '<div class="brow' + (all ? ' is-done' : '') + '"><div class="bname"><span class="tname">' + esc(t.name) + '<span class="bsub">' + esc(t.desc) + '</span></span></div>' +
+        '<div class="cells">' + players.map(function (p) {
+          var auto = trophyAuto(t, st[p.id]);
+          return cell(p, auto ?
+            chip({ act: 'trophy', item: t.id, p: p.id, on: true, label: 'Done', aria: pname(p.id) + ': ' + t.name + ' done, worked out from the tracker', disabled: true, title: 'Worked out from your checklist' }) :
+            chip({ act: 'trophy', item: t.id, p: p.id, on: state.manualTrophies[t.id][p.id], label: 'Earned', aria: pname(p.id) + ' earned ' + t.name }));
+        }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* =========================================================
+     RENDER: tabs, view switch, dialog
+     ========================================================= */
+  var TAB_RENDER = { races: renderRaces, team: renderTeam, duo: renderDuo, trophies: renderTrophies };
+
+  function renderChrome() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+      var on = b.dataset.tab === ui.tab;
+      b.setAttribute('aria-selected', on);
+      b.tabIndex = on ? 0 : -1;
+      $('tab-' + b.dataset.tab).hidden = !on;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === ui.view);
+    });
+  }
+
+  function renderAll() {
+    renderNotices();
+    renderStatus();
+    renderChrome();
+    renderScore();
+    TAB_RENDER[ui.tab]();
+  }
+
+  function syncNameInputs() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-name]'), function (inp) {
+      if (document.activeElement !== inp) inp.value = state.playerNames[inp.dataset.name];
+    });
+  }
+
+  // STORAGE CHECK (temporary diagnostics)
+  function renderCheck() {
+    var found = env.foundOnLoad ? 'Yes' + (env.fromLegacy ? ', carried over from the previous version' : ', last changed ' + fmtDate(env.foundOnLoad)) : 'No';
+    var rows = [
+      ['Page address', env.origin || '(none)'],
+      ['Opened', env.framed ? 'Inside another page (embedded)' : 'Directly, as its own page'],
+      ['Browser storage', env.storage ? 'Working' : 'Blocked' + (env.storageErr ? ' (' + env.storageErr + ')' : '')],
+      ['Progress found when the page opened', found],
+      ['Saved during this visit', env.lastSaved ? fmtClock(env.lastSaved) : 'Not yet'],
+      ['Protected from automatic cleanup', env.persist]
+    ];
+    el.checkList.innerHTML = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
+    var kind = 'ok', text;
+    if (env.sitesEmbed) { kind = 'bad'; text = "This copy can't keep progress: Google Sites gives it a new web address on every visit."; }
+    else if (!env.storage) { kind = 'bad'; text = 'This browser is blocking storage for the tracker, so progress is lost when the page closes.'; }
+    else if (env.framed) { kind = 'warn'; text = 'Progress saves, but only inside this embed, and Safari deletes embedded saves when it quits. Use the full page to be safe.'; }
+    else { text = 'Saving works on this page. Progress stays in this browser until you clear its site data.'; }
+    el.verdict.className = 'verdict' + (kind === 'ok' ? '' : ' ' + kind);
+    el.verdict.textContent = text;
+  }
+
+  function openDialog() {
+    syncNameInputs();
+    renderCheck();
+    el.copyLinkBtn.hidden = !fullPageUrl();
+    if (typeof el.dlg.showModal === 'function') el.dlg.showModal(); else el.dlg.setAttribute('open', '');
+  }
+  function closeDialog() {
+    if (typeof el.dlg.close === 'function') el.dlg.close(); else { el.dlg.removeAttribute('open'); onDialogClosed(); }
+  }
+  function onDialogClosed() {
+    document.body.appendChild(el.toast);
+    renderAll();
+  }
+
+  /* =========================================================
+     ACTIONS
+     ========================================================= */
+  function setTab(t) {
+    if (!TAB_RENDER[t]) return;
+    ui.tab = t;
+    saveUI();
+    renderChrome();
+    TAB_RENDER[t]();
+    var panel = $('tab-' + t);
+    var top = panel.getBoundingClientRect().top + window.pageYOffset - el.navbar.offsetHeight - 8;
+    if (window.pageYOffset > top) window.scrollTo(0, top);
+  }
+  function setView(v) {
+    ui.view = v;
+    saveUI();
+    keepVisible = {};
+    renderChrome();
+    renderScore();
+    TAB_RENDER[ui.tab]();
+  }
+
+  function onAct(b) {
+    var kind = b.dataset.act, item = b.dataset.item, p = b.dataset.p, sub = b.dataset.sub;
+    var on = b.getAttribute('aria-pressed') === 'true';
+    if (kind === 'race') { state.races[item][p][sub] = !on; if (ui.hideDone) keepVisible[item] = true; }
+    else if (kind === 'mode') state.modes[item][p] = !on;
+    else if (kind === 'coop') state.coop[item][p].win = !on;
+    else if (kind === 'tp') state.teamplayerMatrix[p][item] = !on;
+    else if (kind === 'trophy') state.manualTrophies[item][p] = !on;
+    else return;
+    commit();
+    rerender(function () { renderScore(); TAB_RENDER[ui.tab](); });
+  }
+
+  function arm(b) {
+    b.dataset.label = b.textContent;
+    b.dataset.armed = '1';
+    b.textContent = b.dataset.confirm || 'Tap again to confirm';
+    setTimeout(function () {
+      if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; }
+    }, 3500);
+  }
+
+  function copyText(text, okMsg) {
+    function fallback() {
+      el.paste.value = text;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      (el.dlg.open ? el.dlg : document.body).appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      if (ok) { toast(okMsg); }
+      else { el.paste.focus(); el.paste.select(); toast('The browser blocked copying. The code is selected in the box, so copy it from there.'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function download() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'gta4-tracker-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    (el.dlg.open ? el.dlg : document.body).appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('Backup file downloaded');
+  }
+
+  function importText(text, source) {
+    var t = String(text || '').trim();
+    if (!t) { toast('Paste a save code or link first.'); return; }
+    var s = null;
+    if (t.charAt(0) === '{') {
+      try { var o = JSON.parse(t); if (o && o.races) s = normalize(o); } catch (e) {}
+    }
+    if (!s) s = decodeCode(extractCode(t));
+    if (!s) { toast("That isn't a tracker save. Check you copied the whole code."); return; }
+    state = s;
+    commit();
+    el.paste.value = '';
+    syncNameInputs();
+    renderAll();
+    toast('Progress loaded from ' + source);
+  }
+
+  function clearHash() {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { try { location.hash = ''; } catch (e2) {} }
+  }
+
+  function onCmd(b) {
+    var cmd = b.dataset.cmd;
+    if (b.hasAttribute('data-confirm') && !b.dataset.armed) { arm(b); return; }
+    if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; }
+    var duoPlayers, val;
+    switch (cmd) {
+      case 'close': closeDialog(); break;
+      case 'bulk-races': {
+        var cat = RACE_CATS.filter(function (c) { return c.id === b.dataset.set; })[0];
+        val = b.dataset.val === '1';
+        duoPlayers = PLAYERS.filter(function (p) { return p.duo === b.dataset.duo; });
+        cat.tracks.forEach(function (t) { duoPlayers.forEach(function (p) { state.races[t.id][p.id].std = val; state.races[t.id][p.id].gta = val; }); });
+        commit(); renderScore(); renderRaces();
+        toast(cat.name + (val ? ' ticked for ' : ' cleared for ') + DUO_LABEL[b.dataset.duo]);
+        break;
+      }
+      case 'bulk-modes': {
+        val = b.dataset.val === '1';
+        duoPlayers = PLAYERS.filter(function (p) { return p.duo === b.dataset.duo; });
+        TEAM_MODES.forEach(function (m) { duoPlayers.forEach(function (p) { state.modes[m.id][p.id] = val; }); });
+        commit(); renderScore(); renderTeam();
+        toast('Team jobs ' + (val ? 'ticked for ' : 'cleared for ') + DUO_LABEL[b.dataset.duo]);
+        break;
+      }
+      case 'add-cash':
+        state.wantedCash[b.dataset.p] = Math.min(99999999, (state.wantedCash[b.dataset.p] || 0) + CASH_STEP);
+        commit();
+        rerender(function () { renderScore(); renderDuo(); });
+        break;
+      case 'copy-code': copyText(encodeCode(state), 'Save code copied'); break;
+      case 'copy-link': copyText(fullPageUrl() + '#load=' + encodeCode(state), 'Link with progress copied'); break;
+      case 'download': download(); break;
+      case 'load-file': el.fileIn.value = ''; el.fileIn.click(); break;
+      case 'load-code': importText(el.paste.value, 'the pasted code'); break;
+      case 'reset': {
+        var names = state.playerNames;
+        state = blankState();
+        state.playerNames = names;
+        commit(); renderAll(); toast('All progress cleared');
+        break;
+      }
+      case 'import-link':
+        state = pendingImport; pendingImport = null; commit(); clearHash(); renderAll(); toast('Progress loaded from the link');
+        break;
+      case 'dismiss-link':
+        pendingImport = null; clearHash(); renderNotices();
+        break;
+    }
+  }
+
+  /* =========================================================
+     EVENTS
+     ========================================================= */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act) return onAct(b);
+    if (b.dataset.tab) return setTab(b.dataset.tab);
+    if (b.dataset.view) return setView(b.dataset.view);
+    if (b.dataset.filterCat) { ui.cat = b.dataset.filterCat; saveUI(); keepVisible = {}; renderRaces(); return; }
+    if (b.dataset.open === 'backup') return openDialog();
+    if (b.dataset.cmd) return onCmd(b);
+  });
+
+  // Arrow keys move between tabs.
+  document.querySelector('.tabs').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var order = ['races', 'team', 'duo', 'trophies'];
+    var i = order.indexOf(ui.tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    i = (i + order.length) % order.length;
+    setTab(order[i]);
+    $('tabbtn-' + order[i]).focus();
+  });
+
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.dataset && d.dataset.bulk) openBulk[d.dataset.bulk] = d.open;
+  }, true);
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t === el.raceSearch) { keepVisible = {}; renderRaces(); return; }
+    if (t.dataset.name) {
+      var def = PLAYERS.filter(function (p) { return p.id === t.dataset.name; })[0].def;
+      state.playerNames[t.dataset.name] = t.value.trim().slice(0, 22) || def;
+      commit();
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t === el.hideDone) { ui.hideDone = t.checked; saveUI(); keepVisible = {}; renderRaces(); return; }
+    if (t.dataset.time) {
+      var sec = parseTime(t.value);
+      state.coop[t.dataset.time][t.dataset.p].bestTime = sec !== null ? fmtSec(sec) : t.value.trim().slice(0, 8);
+      commit();
+      setTimeout(function () { rerender(function () { renderScore(); renderDuo(); }); }, 0);
+      return;
+    }
+    if (t.dataset.cash) {
+      var num = Number(String(t.value).replace(/[^\d]/g, '')) || 0;
+      state.wantedCash[t.dataset.cash] = Math.min(num, 99999999);
+      commit();
+      setTimeout(function () { rerender(function () { renderScore(); renderDuo(); }); }, 0);
+      return;
+    }
+    if (t === el.fileIn && t.files && t.files[0]) {
+      var f = t.files[0];
+      var reader = new FileReader();
+      reader.onload = function () { importText(String(reader.result), f.name); };
+      reader.readAsText(f);
+    }
+  });
+
+  el.paste.addEventListener('keydown', function (e) { if (e.key === 'Enter') importText(el.paste.value, 'the pasted code'); });
+  el.dlg.addEventListener('close', onDialogClosed);
+  el.dlg.addEventListener('click', function (e) { if (e.target === el.dlg) closeDialog(); });
+
+  // Another tab of the tracker saved: pick up its changes.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    try { state = normalize(JSON.parse(e.newValue)); renderAll(); } catch (err) {}
+  });
+
+  // A link made with "Copy link with progress" ends in #load=<code>.
+  // Returns true when it changed what should be on screen.
+  function checkHash() {
+    var m = (location.hash || '').match(/^#(?:load|state)=([A-Za-z0-9_\-]+)/);
+    if (!m) return false;
+    var incoming = decodeCode(m[1]);
+    clearHash();
+    if (!incoming) { setTimeout(function () { toast("That link's save code is damaged, so nothing was loaded."); }, 300); return false; }
+    if (!hasProgress(state)) { state = incoming; commit(); setTimeout(function () { toast('Progress loaded from the link'); }, 300); return true; }
+    pendingImport = incoming;
+    return true;
+  }
+
+  function setNavHeight() { document.documentElement.style.setProperty('--nav-h', el.navbar.offsetHeight + 'px'); }
+
+  /* =========================================================
+     START
+     ========================================================= */
+  function init() {
+    env.storage = testStorage();
+    if (env.storage) {
+      loadUI();
+      var raw = null;
+      try { raw = localStorage.getItem(KEY); } catch (e) {}
+      if (raw) {
+        try { state = normalize(JSON.parse(raw)); env.foundOnLoad = state.updatedAt || Date.now(); } catch (e) { state = blankState(); }
+      } else {
+        var legacy = null;
+        try {
+          var lj = localStorage.getItem(LEGACY_JSON);
+          if (lj) { var o = JSON.parse(lj); if (o && o.races) legacy = normalize(o); }
+          if (!legacy) { var lc = localStorage.getItem(LEGACY_CODE); if (lc) legacy = decodeCode(lc); }
+        } catch (e) {}
+        if (legacy) {
+          state = legacy;
+          env.foundOnLoad = state.updatedAt || Date.now();
+          env.fromLegacy = true;
+          save();
+        }
+      }
+      if (navigator.storage && navigator.storage.persisted) {
+        navigator.storage.persisted().then(function (v) { env.persist = v ? 'Yes' : 'Not yet'; }).catch(function () {});
+      } else {
+        env.persist = 'Not supported in this browser';
+      }
+    }
+
+    checkHash();
+    window.addEventListener('hashchange', function () { if (checkHash()) renderAll(); });
+
+    el.hideDone.checked = ui.hideDone;
+    renderAll();
+    if (env.fromLegacy) toast('Progress carried over from the previous version');
+
+    setNavHeight();
+    if (window.ResizeObserver) new ResizeObserver(setNavHeight).observe(el.navbar);
+    else window.addEventListener('resize', setNavHeight);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
